@@ -95,6 +95,7 @@ Optional flags to include additional data:
 - `--education` – education history
 - `--skills` – skills list
 - `--languages` – languages
+- `--contact-info` – contact info: `email`, `phones`, `websites`, `birthday` (`{ month, day }`) and `connectedAt`. LinkedIn shows the email, phones, birthday and connection date only to 1st-degree connections; a missing value is `null` or `[]`, not an error
 - `--posts` – recent posts (with `--posts-limit N`, `--posts-since TIMESTAMP`)
 - `--comments` – recent comments (with `--comments-limit N`, `--comments-since TIMESTAMP`)
 - `--reactions` – recent reactions (with `--reactions-limit N`, `--reactions-since TIMESTAMP`)
@@ -111,6 +112,30 @@ linkedin person fetch https://www.linkedin.com/in/username --experience --educat
 # With last 5 posts
 linkedin person fetch https://www.linkedin.com/in/username --posts --posts-limit 5 --json -q
 ```
+
+### Find a Person's Email
+
+```bash
+linkedin person email <url> [--source contactInfo|provider|contactInfoThenProvider|all] [--require-work-email] --json -q
+```
+
+- `--source contactInfo` (default) reads only the email the person shows in Contact info. It is free, and LinkedIn shows it mostly to 1st-degree connections.
+- `provider`, `contactInfoThenProvider` and `all` also ask an email-finding provider. These are **paid with the user's enrichment credits**: 1 credit per lookup in which the provider finds an address, nothing otherwise. Use a paid source only when the user asks to find an email.
+- For a work address at the lowest cost, use `--source contactInfoThenProvider --require-work-email`: the provider is called only when Contact info has no work address. `--require-work-email` works only with that source.
+
+The result has `emails` (each with `address`, `source`, `type`: `work`/`personal`/`unknown`, and `status`: `valid`/`probable` on provider entries) and `providerStatus`; only `found` uses a credit. The command opens the profile and sometimes the person's current company page; both count against the account's limits.
+
+### Find a Profile by Email
+
+```bash
+linkedin person find-by-email <email> --json -q
+```
+
+Returns `personUrl` (`null` unless found) and `providerStatus`. It uses **10 enrichment credits**, and only when a profile is found; it opens no LinkedIn page. Use it only when the user asks to find a profile by email. To read the profile, pass `personUrl` to `person fetch`.
+
+If either command fails with `insufficientEnrichmentCredits` (exit code 3), tell the user to buy credits at https://app.linkedapi.io/enrichment.
+
+These commands need linkedin-cli 1.4.3 or newer (`linkedin --version`; update with `npm install -g @linkedapi/linkedin-cli`).
 
 ### Endorse a Person's Skills
 
